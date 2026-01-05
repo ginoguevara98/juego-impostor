@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impostor: Ultimate Edition</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #050505;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: linear-gradient(145deg, #111, #1a1a1a);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0, 255, 127, 0.1);
+            text-align: center;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid #333;
+        }
+        h2 { color: #00ff7f; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px; }
+        p { color: #888; margin-bottom: 25px; }
+        
+        input {
+            width: 100%; padding: 15px; margin-bottom: 20px;
+            border-radius: 10px; border: 2px solid #333;
+            background: #000; color: #fff; font-size: 1.2rem;
+            text-align: center; box-sizing: border-box;
+        }
+        
+        button {
+            width: 100%; padding: 16px; border-radius: 10px; border: none;
+            background: #00ff7f; color: #000; font-size: 1.1rem;
+            font-weight: 900; cursor: pointer; text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0, 255, 127, 0.4);
+            transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.95); }
+        
+        .hidden { display: none; }
+        
+        .card {
+            background: #222; padding: 30px 20px; margin-top: 20px;
+            border-radius: 15px; border: 1px solid #444;
+        }
+        
+        .secret-word {
+            font-size: 24px; color: #fff; font-weight: bold;
+            display: block; margin: 20px 0; color: #00ff7f;
+        }
+        
+        .impostor-text {
+            color: #ff3b3b; font-size: 28px; font-weight: 900; letter-spacing: 2px;
+        }
+        
+        .small-tag {
+            display: inline-block; padding: 5px 10px; background: #333;
+            border-radius: 5px; font-size: 0.8rem; color: #aaa; margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="pantalla-inicio" class="container">
+        <h2>⚽ Impostor PRO</h2>
+        <p>Base de datos: +100 Cracks Mundiales</p>
+        
+        <label style="display:block; color:#666; margin-bottom:10px;">Jugadores en la sala:</label>
+        <input type="number" id="cantidadJugadores" value="4" min="3" inputmode="numeric">
+        
+        <button onclick="comenzarJuego()">GENERAR PARTIDA</button>
+        <div style="margin-top:15px; font-size:0.8rem; color:#444;">Versión Online</div>
+    </div>
+
+    <div id="pantalla-juego" class="container hidden">
+        <h3 id="titulo-turno" style="color:#00ff7f">Jugador 1</h3>
+        <p>Pasa el celular al jugador y presiona:</p>
+        
+        <button id="btn-revelar" onclick="revelarRol()">VER SECRETO</button>
+        
+        <div id="tarjeta-rol" class="hidden card">
+            <span id="contenido-rol"></span>
+            <br><br>
+            <button onclick="finalizarTurno()" style="background: #333; color: #fff; box-shadow: none;">Ocultar y Pasar</button>
+        </div>
+    </div>
+
+    <div id="pantalla-final" class="container hidden">
+        <h2>¡STOP!</h2>
+        <p>Devuelvan el celular al centro.</p>
+        <p style="color: #fff; font-size: 1.2rem;">¿Quién miente?</p>
+        <button onclick="reiniciarJuego()">Jugar Otra Vez</button>
+    </div>
+
+    <script>
+        // LA SUPER LISTA (+100 JUGADORES)
+        const baseDatos = [
+            // GOATS
+            "Lionel Messi", "Cristiano Ronaldo", "Pelé", "Diego Maradona",
+            // LEYENDAS RECIENTES
+            "Ronaldinho", "Zinedine Zidane", "Ronaldo Nazário", "Thierry Henry", "Andrés Iniesta", 
+            "Xavi Hernández", "Kaká", "Steven Gerrard", "Frank Lampard", "Andrea Pirlo", 
+            "Wayne Rooney", "Sergio Agüero", "Didier Drogba", "Samuel Eto'o", "Zlatan Ibrahimović",
+            "Arjen Robben", "Franck Ribéry", "Gareth Bale", "Mesut Özil", "David Villa", "Fernando Torres",
+            "Francesco Totti", "Alessandro Del Piero", "Eden Hazard", "Luis Suárez", "Neymar Jr",
+            // CRACKS ACTUALES
+            "Kylian Mbappé", "Erling Haaland", "Vinícius Jr", "Kevin De Bruyne", "Rodri",
+            "Jude Bellingham", "Harry Kane", "Mohamed Salah", "Robert Lewandowski", "Karim Benzema",
+            "Luka Modrić", "Toni Kroos", "Bernardo Silva", "Antoine Griezmann", "Paulo Dybala",
+            "Son Heung-min", "Sadio Mané", "Bruno Fernandes", "Martin Ødegaard", "Lautaro Martínez",
+            "Julian Álvarez", "Phil Foden", "Bukayo Saka", "Jamal Musiala", "Florian Wirtz",
+            "Pedri", "Gavi", "Lamine Yamal", "Nico Williams", "Rodrygo", "Rafael Leão",
+            "Victor Osimhen", "Khvicha Kvaratskhelia", "Cole Palmer", "Federico Valverde", "Alexis Mac Allister",
+            // DEFENSA Y ARQUEROS LEYENDA/ACTUALES
+            "Sergio Ramos", "Virgil van Dijk", "Carles Puyol", "Gerard Piqué", "Fabio Cannavaro",
+            "Paolo Maldini", "Roberto Carlos", "Cafú", "Dani Alves", "Marcelo", "Jordi Alba",
+            "Ruben Dias", "Antonio Rüdiger", "Trent Alexander-Arnold", "Achraf Hakimi", "Alphonso Davies",
+            "William Saliba", "Dani Carvajal", "Thiago Silva", "Pepe",
+            "Manuel Neuer", "Iker Casillas", "Gianluigi Buffon", "Thibaut Courtois", "Alisson Becker",
+            "Ederson", "Emiliano 'Dibu' Martínez", "Marc-André ter Stegen", "Jan Oblak", "Petr Čech",
+            // CULTO / OTRAS ÉPOCAS
+            "Romário", "Rivaldo", "Dennis Bergkamp", "Eric Cantona", "Gabriel Batistuta",
+            "Juan Román Riquelme", "Carlos Tévez", "Radamel Falcao", "James Rodríguez", "Arturo Vidal"
+        ];
+
+        let jugadoresTotal = 0;
+        let turnoActual = 1;
+        let impostorIndex = 0;
+        let futbolistaSecreto = "";
+
+        function comenzarJuego() {
+            jugadoresTotal = parseInt(document.getElementById("cantidadJugadores").value);
+            
+            if (jugadoresTotal < 3 || isNaN(jugadoresTotal)) {
+                alert("Por favor, ingresa al menos 3 jugadores.");
+                return;
+            }
+
+            // Lógica del juego
+            impostorIndex = Math.floor(Math.random() * jugadoresTotal) + 1;
+            const indiceAleatorio = Math.floor(Math.random() * baseDatos.length);
+            futbolistaSecreto = baseDatos[indiceAleatorio];
+
+            // UI
+            turnoActual = 1;
+            document.getElementById("pantalla-inicio").classList.add("hidden");
+            document.getElementById("pantalla-juego").classList.remove("hidden");
+            actualizarInterfazTurno();
+        }
+
+        function actualizarInterfazTurno() {
+            document.getElementById("titulo-turno").innerText = "Jugador " + turnoActual;
+            document.getElementById("btn-revelar").classList.remove("hidden");
+            document.getElementById("tarjeta-rol").classList.add("hidden");
+        }
+
+        function revelarRol() {
+            document.getElementById("btn-revelar").classList.add("hidden");
+            document.getElementById("tarjeta-rol").classList.remove("hidden");
+            const contenido = document.getElementById("contenido-rol");
+
+            if (turnoActual === impostorIndex) {
+                contenido.innerHTML = `
+                    <div class="impostor-text">¡ERES EL IMPOSTOR!</div>
+                    <p style="font-size:0.9rem; margin-top:15px; color:#ccc;">
+                        No sabes quién es el jugador.<br>
+                        Escucha a los demás e intenta encajar.
+                    </p>`;
+            } else {
+                contenido.innerHTML = `
+                    <div style="font-size:0.9rem; color:#aaa; margin-bottom:5px;">El jugador secreto es:</div>
+                    <span class="secret-word">${futbolistaSecreto}</span>
+                    <div class="small-tag">Jugador Normal</div>`;
+            }
+        }
+
+        function finalizarTurno() {
+            if (turnoActual < jugadoresTotal) {
+                turnoActual++;
+                actualizarInterfazTurno();
+            } else {
+                document.getElementById("pantalla-juego").classList.add("hidden");
+                document.getElementById("pantalla-final").classList.remove("hidden");
+            }
+        }
+
+        function reiniciarJuego() {
+            document.getElementById("pantalla-final").classList.add("hidden");
+            document.getElementById("pantalla-inicio").classList.remove("hidden");
+        }
+    </script>
+</body>
+</html>
